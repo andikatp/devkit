@@ -19,6 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.window.Dialog
 import com.andikatp.devkit.core.components.*
 
@@ -82,8 +87,8 @@ internal fun WirelessSetup(enabled: Boolean, dismiss: () -> Unit) {
                             CommandHint("adb devices -l")
                             Note("If the phone is listed as device, you’re done.")
                             Note("2  Otherwise open Developer options → Wireless debugging. Read IP address & port from the main page.")
-                            CommandHint("adb connect IP:CONNECT_PORT")
-                            Note("Replace both values on the computer. This port is different from the temporary pairing port.", amber)
+                            Note("Use the connection port, not the pairing port or code.", amber)
+                            ConnectCommand()
                             Note("3  Check adb devices -l again. If the computer is missing under Paired devices, pair it first.")
                         }
                         GuidePage.HELP -> {
@@ -119,5 +124,66 @@ private fun Note(message: String, color: Color = Color.White) =
 private fun CommandHint(command: String) {
     Box(Modifier.fillMaxWidth().panel(6, ink).padding(10.dp)) {
         Mono(command, 12, cyan, lines = 3)
+    }
+}
+
+// Android shows a numeric endpoint. Never interpolate unrestricted text into a shell command.
+private fun endpoint(text: String): String? {
+    val host = text.substringBeforeLast(':', "")
+    val port = text.substringAfterLast(':')
+    if (port.length !in 1..5 || port.any { it !in '0'..'9' } || port.toInt() !in 1..65535) return null
+    if (host.startsWith('[') && host.endsWith(']')) {
+        val literal = host.drop(1).dropLast(1)
+        if (Build.VERSION.SDK_INT < 29 || ':' !in literal ||
+            !literal.matches(Regex("[a-fA-F0-9:.]+")) || !android.net.InetAddresses.isNumericAddress(literal)) return null
+    } else {
+        val octets = host.split('.')
+        if (octets.size != 4 || octets.any {
+                it.length !in 1..3 || it.any { c -> c !in '0'..'9' } ||
+                    (it.length > 1 && it.startsWith('0')) || it.toInt() > 255
+            }) return null
+    }
+    return "$host:${port.toInt()}"
+}
+
+@Composable
+private fun ConnectCommand() {
+    val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    var address by remember { mutableStateOf("") }
+    var copied by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        onPauseOrDispose {
+            address = ""
+            copied = false
+        }
+    }
+    val target = endpoint(address)
+    OutlinedTextField(
+        value = address,
+        onValueChange = {
+            if (it.length <= 64 && it.all { c -> c in "0123456789abcdefABCDEF.:[]" }) {
+                address = it
+                copied = false
+            }
+        },
+        label = { Mono("IP address & port", 12, cyan) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = cyan, unfocusedBorderColor = borderBlue, cursorColor = cyan)
+    )
+    if (target == null) {
+        CommandHint("adb connect IP:CONNECT_PORT")
+        if (address.isNotEmpty()) Note("Enter the IP and port together, as shown in Settings.", amber)
+    } else {
+        Column(Modifier.fillMaxWidth().panel(6, ink, cyan).clickable {
+            keyboard?.hide()
+            context.copyPrivateText("adb connect $target")
+            copied = true
+        }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Mono("adb connect $target", 12, cyan, lines = 4)
+            Mono(if (copied) "COPIED" else "COPY COMMAND", 11)
+        }
     }
 }
