@@ -53,7 +53,7 @@ fun PermissionsScreen(onClose: () -> Unit, model: PermissionsViewModel = viewMod
             .background(ink, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
             .border(1.dp, borderBlue, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
             .clickable(interactionSource = null, indication = null) {}
-            .navigationBarsPadding().padding(20.dp)) {
+            .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(38.dp).panel(8, navy).clickable { back() }, contentAlignment = Alignment.Center) {
@@ -76,13 +76,13 @@ fun PermissionsScreen(onClose: () -> Unit, model: PermissionsViewModel = viewMod
                         }
                         if (advanced) Box(Modifier.panel(4, navy).padding(8.dp, 3.dp)) { Mono("Optional • Power Users", 10, muted, false) }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(9.dp))
                     Mono(if (advanced) "Enable Direct Mode" else "Setup Permissions", 24, lines = 2)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(9.dp))
                     Mono(if (advanced) "Direct Mode allows DevKit to toggle Developer Options, USB, and Wireless Debugging without leaving the app or opening system settings."
                         else "DevKit requires local network and notification access to detect your device and stream wireless debug logs.",
                         12, muted, false, .55f, 6)
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(24.dp))
                     if (!advanced) {
                         val modern = Build.VERSION.SDK_INT >= 33
                         val nearby = if (modern) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
@@ -99,7 +99,7 @@ fun PermissionsScreen(onClose: () -> Unit, model: PermissionsViewModel = viewMod
                         Column(Modifier.fillMaxWidth().panel(8, navy).clickable { expanded = !expanded }.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Icon(Icons.Default.Info, null, Modifier.size(16.dp), muted)
-                                Box(Modifier.weight(1f)) { Mono("Location permission on Android 10–12", 12, lines = 2) }
+                                Box(Modifier.weight(1f)) { Mono("Location permission on Android 10–12", 12, spacing = .55f, lines = 2) }
                                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(18.dp), muted)
                             }
                             if (expanded) Mono("Android 10–12 requires location permission to discover nearby Wi-Fi devices.", 11, muted, false, lines = 5)
@@ -160,14 +160,14 @@ private fun Step(number: Int, text: String) {
 
 @Composable
 private fun AccessCard(title: String, description: String, footer: String, icon: ImageVector, granted: Boolean, allow: () -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(12).padding(17.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth().panel(12).heightIn(min = if (icon == Icons.Default.WifiTethering) 178.dp else 162.dp).padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(44.dp).panel(8, Color(0xff11203c)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, Modifier.size(20.dp), cyan)
             }
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Mono(title, 14, spacing = .3f, lines = 2)
-                Mono(description, 11, muted, false, .55f, 6)
+                Mono(description, 11, muted, false, .64f, 6)
             }
         }
         HorizontalRule()
