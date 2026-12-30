@@ -151,7 +151,7 @@ internal fun ConsoleHeader(ip: String, onPermissions: () -> Unit, onDetails: () 
             }.padding(4.dp), amber)
             Spacer(Modifier.width(12.dp))
             Box(Modifier.halo(4, if (direct) cyan else amber).clickable(onClick = onPermissions)) {
-                Badge(if (direct) "⚡ ADB GRANTED" else "⚠   SETUP REQUIRED", !direct)
+                Badge(if (direct) "⚡ ADB GRANTED" else "OPTIONAL SETUP", !direct)
             }
         }
         Row(Modifier.offset(y = (-1.5).dp).clickable(onClickLabel = "Device diagnostics") { onDetails() }) {
