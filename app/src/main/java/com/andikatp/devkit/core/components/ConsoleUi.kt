@@ -123,7 +123,7 @@ internal fun ConsoleGrid(content: @Composable () -> Unit) {
 @Composable
 internal fun hasDirectAccess(): Boolean {
     val context = LocalContext.current
-    fun granted() = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == 0
+    fun granted() = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
     var direct by remember { mutableStateOf(granted()) }
     LifecycleResumeEffect(Unit) {
         direct = granted()

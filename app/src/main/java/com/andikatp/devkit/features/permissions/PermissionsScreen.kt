@@ -87,7 +87,7 @@ fun PermissionsScreen(onClose: () -> Unit, model: PermissionsViewModel = viewMod
                     if (!advanced) {
                         val modern = Build.VERSION.SDK_INT >= 33
                         val nearby = if (modern) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
-                        val granted = remember(revision) { context.checkSelfPermission(nearby) == 0 }
+                        val granted = remember(revision) { context.checkSelfPermission(nearby) == android.content.pm.PackageManager.PERMISSION_GRANTED }
                         AccessCard("Nearby Wi-Fi & Devices", "Allows discovering dynamic wireless ADB ports on your local Wi-Fi automatically.", "Required for pairing", Icons.Default.WifiTethering, 178, granted) {
                             request.launch(if (modern) arrayOf(nearby) else arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, nearby))
                         }
