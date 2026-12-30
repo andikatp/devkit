@@ -64,7 +64,7 @@ fun ToolsScreen(modifier: Modifier, onPermissions: () -> Unit = {}, viewModel: T
             if (tip && !direct) {
                 val command = "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
                 Column(Modifier.fillMaxWidth().panel(8, amber.copy(.08f), amber.copy(.45f)).padding(13.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(11.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.WarningAmber, null, Modifier.size(18.dp), amber)
                         Spacer(Modifier.width(8.dp))
@@ -76,11 +76,11 @@ fun ToolsScreen(modifier: Modifier, onPermissions: () -> Unit = {}, viewModel: T
                     Box(Modifier.fillMaxWidth().panel(5, Color.Black.copy(.5f)).padding(9.dp)) {
                         Mono(command, 10, cyan, false, lines = 4)
                     }
-                    Row(Modifier.fillMaxWidth().panel(8, navy).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().panel(8, navy).heightIn(min = 124.dp).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(Icons.Default.Security, null, Modifier.size(18.dp), cyan)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Mono("Android Security Delay & Permission Tip", 11)
-                            Mono("Some devices restrict ADB permission changes. Check your device administrator’s policy if Android refuses the grant. You can still open system settings manually without direct access.", 10, muted, false, .45f, 10)
+                            Mono("Some devices restrict ADB permission changes. Check your device administrator’s policy if Android refuses the grant. You can still open system settings manually without direct access. No purchase is required.", 10, muted, false, .45f, 10)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
