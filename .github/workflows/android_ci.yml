@@ -1,8 +1,6 @@
 name: Android CI
 
 on:
-  push:
-    branches: [dev]
   pull_request:
     branches: [dev, main]
 
@@ -10,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-ci-${{ github.event.pull_request.number || github.ref }}
+  group: android-ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
