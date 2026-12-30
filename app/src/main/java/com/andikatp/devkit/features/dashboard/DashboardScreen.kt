@@ -14,9 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,7 +66,6 @@ fun DashboardScreen(
     onLogcat: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val network by viewModel.networkInfo.collectAsStateWithLifecycle()
     val ping by viewModel.pingState.collectAsStateWithLifecycle()
     val keys = listOf(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, Settings.Global.ADB_ENABLED, "adb_wifi_enabled")
@@ -81,18 +79,8 @@ fun DashboardScreen(
         viewModel.refreshNetworkInfo()
         onPauseOrDispose {}
     }
-    val command = "adb connect ${network.ipAddress}:5555"
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            kotlinx.coroutines.delay(2000)
-            copied = false
-        }
-    }
-    val copy = {
-        clipboard.setText(AnnotatedString(command))
-        copied = true
-    }
+    var wirelessGuide by rememberSaveable { mutableStateOf(false) }
+    if (wirelessGuide) WirelessSetup(states[2]) { wirelessGuide = false }
     fun launch(intent: Intent) {
         try {
             context.startActivity(intent)
@@ -119,9 +107,9 @@ fun DashboardScreen(
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Mono("Battery ${device.batteryLevel}% • Uptime ${device.uptimeFormatted}", 12)
                     Mono("${network.connectionType} • ${network.ssid}", 12, muted)
-                    Mono("Connect via USB, run adb tcpip 5555, then disconnect USB and run $command", 12, lines = 5)
-                    androidx.compose.material3.TextButton(onClick = { launch(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }) {
-                        Mono("WIRELESS SETTINGS", 12, cyan)
+                    Mono("Use the wireless guide to pair or reconnect a computer.", 12, lines = 5)
+                    androidx.compose.material3.TextButton(onClick = { details = false; wirelessGuide = true }) {
+                        Mono("WIRELESS GUIDE", 12, cyan)
                     }
                     androidx.compose.material3.TextField(value = host, onValueChange = { host = it }, singleLine = true)
                     androidx.compose.material3.TextButton(onClick = { viewModel.runPing(host) }, enabled = !ping.isRunning) {
@@ -154,7 +142,7 @@ fun DashboardScreen(
                         }
                     }
                     Action("DEV MODE", Icons.Default.ToggleOn, cyan) { toggle(0) }
-                    Action("ADB CONNECT", Icons.Default.Terminal, cyan, copy)
+                    Action("ADB CONNECT", Icons.Default.Terminal, cyan) { wirelessGuide = true }
                     Action("LOGCAT", Icons.Default.ListAlt, Color(0xff34d399), onLogcat)
                     Action("PING", Icons.Default.Bolt, amber) { if (!ping.isRunning) viewModel.runPing(ping.targetHost) }
                 }
@@ -174,23 +162,14 @@ fun DashboardScreen(
                     if (!direct) Mono("⚡ Opens system page via INTENT SHORTCUT", 11, muted, false, .5f, lines = 2)
                 }
             }
-            Section("03", "CONNECT", "ADB") {
-                Column(Modifier.fillMaxWidth().halo(8, Color(0xff00aaff)).panel(8).padding(15.dp, 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Mono("RUN THIS ON YOUR COMPUTER", 10, muted, spacing = .5f)
-                    Row(Modifier.fillMaxWidth().panel(6, ink).clickable(onClick = copy).padding(13.dp, 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { Mono(command, 11, cyan, spacing = .4f) }
-                        Row(Modifier.panel(4, Color(0xff00265d)).padding(9.dp, 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.ContentCopy, null, Modifier.size(12.dp), cyan)
-                            Mono(if (copied) "COPIED" else "COPY", 10, spacing = .5f)
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Info, null, Modifier.size(12.dp), cyan)
-                        Mono("Default port 5555. Check the port in Wireless debugging.", 11, muted, false, .5f, lines = 2)
-                    }
+            Section("03", "WIRELESS DEBUGGING", "ADB") {
+                Column(Modifier.fillMaxWidth().halo(8, Color(0xff00aaff)).panel(8)
+                    .clickable { wirelessGuide = true }.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Mono("Pair or reconnect a computer", 14, lines = 2)
+                    Mono("Use Android Studio’s QR code or pair from a terminal. Already paired? Check the current connection port.", 11, muted, false, .4f, 5)
+                    Box(Modifier.fillMaxWidth().height(42.dp).panel(6, ink, cyan),
+                        contentAlignment = Alignment.Center) { Mono("OPEN WIRELESS GUIDE →", 12, cyan) }
                 }
             }
         }
