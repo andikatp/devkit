@@ -1,6 +1,5 @@
 package com.andikatp.devkit.core.navigation
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.andikatp.devkit.core.components.ConsoleBar
@@ -71,13 +70,13 @@ class TopLevelBackStack<T : Any>(startKey: T) {
 fun DevkitAppShell(modifier: Modifier = Modifier) {
     val topLevelBackStack = remember { TopLevelBackStack<Any>(DashboardDestination) }
 
+    var setup by remember { mutableStateOf(false) }
     val view = LocalView.current
-    val lightTheme = !isSystemInDarkTheme()
     SideEffect {
         val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
         val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = lightTheme && topLevelBackStack.topLevelKey != DashboardDestination
-        bars.isAppearanceLightNavigationBars = lightTheme && topLevelBackStack.topLevelKey == PermissionsDestination
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
     }
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -97,24 +96,22 @@ fun DevkitAppShell(modifier: Modifier = Modifier) {
                     is DashboardDestination -> NavEntry(key) {
                         DashboardScreen(
                             modifier = Modifier.padding(innerPadding),
-                            onPermissions = { topLevelBackStack.addTopLevel(PermissionsDestination) },
+                            onPermissions = { setup = true },
                             onLogcat = { topLevelBackStack.addTopLevel(LogcatDestination) }
                         )
                     }
                     is LogcatDestination -> NavEntry(key) {
-                        LogcatScreen(modifier = Modifier.padding(innerPadding))
+                        LogcatScreen(Modifier.padding(innerPadding), onPermissions = { setup = true })
                     }
                     is ToolsDestination -> NavEntry(key) {
-                        ToolsScreen(modifier = Modifier.padding(innerPadding))
-                    }
-                    is PermissionsDestination -> NavEntry(key) {
-                        PermissionsScreen(modifier = Modifier.padding(innerPadding))
+                        ToolsScreen(Modifier.padding(innerPadding), onPermissions = { setup = true })
                     }
                     else -> error("Unknown destination: $key")
                 }
             }
         )
     }
+    if (setup) PermissionsScreen(onClose = { setup = false })
 }
 
 @Preview(name = "Devkit App Shell Preview", showBackground = true)

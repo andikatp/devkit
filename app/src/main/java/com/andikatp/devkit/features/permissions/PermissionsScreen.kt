@@ -1,448 +1,180 @@
 package com.andikatp.devkit.features.permissions
-
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.andikatp.devkit.core.components.CyberGridBackground
-import androidx.compose.ui.tooling.preview.Preview
-import com.andikatp.devkit.core.theme.DevkitTheme
+import com.andikatp.devkit.core.components.*
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 @Composable
-fun PermissionsScreen(
-    modifier: Modifier = Modifier,
-    viewModel: PermissionsViewModel = viewModel()
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+fun PermissionsScreen(onClose: () -> Unit, model: PermissionsViewModel = viewModel()) {
+    val state by model.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
-    var copiedMessageVisible by remember { mutableStateOf(false) }
-
-    // Recheck permissions when resuming screen (e.g. returning from settings or permission dialog)
+    val clipboard = LocalClipboardManager.current
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    var revision by remember { mutableIntStateOf(0) }
+    fun refresh() {
+        revision++
+        model.refreshPermissions()
+    }
     LifecycleResumeEffect(Unit) {
-        viewModel.refreshPermissions()
-        onPauseOrDispose { }
+        refresh()
+        onPauseOrDispose {}
     }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        viewModel.refreshPermissions()
-    }
-
-    CyberGridBackground(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Header
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Permissions & Audit",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Runtime permissions and secure settings audit manager.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Badge(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ) {
-                        Text(
-                            text = "100% FREE",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+    val direct = state.permissions.any { it.isPrivileged && it.isGranted }
+    fun back() { if (advanced) advanced = false else onClose() }
+    BackHandler { back() }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(.55f)).clickable(onClick = onClose)) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).align(Alignment.BottomCenter)
+            .background(ink, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+            .border(1.dp, borderBlue, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+            .clickable(interactionSource = null, indication = null) {}
+            .navigationBarsPadding().padding(20.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).panel(8, navy).clickable { back() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.ArrowBack, "Back", Modifier.size(18.dp), Color.White)
+                }
+                Box(Modifier.panel(18, navy).padding(14.dp, 5.dp)) {
+                    Mono(if (advanced) "2 of 2" else "1 of 2", 11, muted, false)
                 }
             }
-
-            // Overview Status Card
-            item {
-                PermissionsOverviewCard(
-                    grantedCount = uiState.grantedCount,
-                    totalCount = uiState.totalCount
-                )
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.fillMaxWidth().height(4.dp).background(card)) {
+                Box(Modifier.fillMaxWidth(if (advanced) 1f else .5f).fillMaxHeight().halo(2, cyan).background(cyan))
             }
-
-            // Copied snackbar notification if needed
-            if (copiedMessageVisible) {
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "ADB command copied to clipboard!",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            TextButton(onClick = { copiedMessageVisible = false }) {
-                                Text("Dismiss", style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(16.dp))
+            key(advanced) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            Mono(if (advanced) "STEP 2 OF 2 • ADVANCED ACCESS" else "STEP 1 OF 2 • BASIC ACCESS", 12, cyan, spacing = 1f, lines = 2)
+                        }
+                        if (advanced) Box(Modifier.panel(4, navy).padding(8.dp, 3.dp)) { Mono("Optional • Power Users", 10, muted, false) }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Mono(if (advanced) "Enable Direct Mode" else "Setup Permissions", 24, lines = 2)
+                    Spacer(Modifier.height(6.dp))
+                    Mono(if (advanced) "Direct Mode allows DevKit to toggle Developer Options, USB, and Wireless Debugging without leaving the app or opening system settings."
+                        else "DevKit requires local network and notification access to detect your device and stream wireless debug logs.",
+                        12, muted, false, .55f, 6)
+                    Spacer(Modifier.height(20.dp))
+                    if (!advanced) {
+                        val modern = Build.VERSION.SDK_INT >= 33
+                        val nearby = if (modern) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
+                        val granted = remember(revision) { context.checkSelfPermission(nearby) == 0 }
+                        AccessCard("Nearby Wi-Fi & Devices", "Allows discovering dynamic wireless ADB ports on your local Wi-Fi automatically.", "Required for pairing", Icons.Default.WifiTethering, granted) {
+                            request.launch(if (modern) arrayOf(nearby) else arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, nearby))
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        AccessCard("Notifications", "Shows the app status in your notification bar for quick toggles and updates.", "Status bar telemetry",
+                            Icons.Default.NotificationsNone, !modern || state.permissions.any { it.id == Manifest.permission.POST_NOTIFICATIONS && it.isGranted }) {
+                            if (modern) request.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        Column(Modifier.fillMaxWidth().panel(8, navy).clickable { expanded = !expanded }.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(Icons.Default.Info, null, Modifier.size(16.dp), muted)
+                                Box(Modifier.weight(1f)) { Mono("Location permission on Android 10–12", 12, lines = 2) }
+                                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(18.dp), muted)
+                            }
+                            if (expanded) Mono("Android 10–12 requires location permission to discover nearby Wi-Fi devices.", 11, muted, false, lines = 5)
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth().panel(10).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Mono("☷  PREREQUISITE CHECKLIST", 12, cyan)
+                            HorizontalRule()
+                            Step(1, "Enable USB Debugging manually on your device")
+                            Box(Modifier.padding(start = 34.dp).panel(5, navy).clickable {
+                                try { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+                                catch (_: android.content.ActivityNotFoundException) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                            }.padding(10.dp)) { Mono("↗ Open Developer Settings", 12, cyan) }
+                            Step(2, "Connect phone to computer via USB and tap \"Always allow from this computer\" on the system RSA prompt.")
+                            Step(3, "Run the setup command in your terminal below.")
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        Column(Modifier.fillMaxWidth().panel(10).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Mono("▣  One-Time Setup Command", 14)
+                            Mono("Run this command in your PC terminal:", 10, muted, false, lines = 2)
+                            Column(Modifier.fillMaxWidth().panel(6, ink).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Mono(state.adbCommand, 11, cyan, lines = 4)
+                                Box(Modifier.align(Alignment.End).panel(5, borderBlue).clickable {
+                                    clipboard.setText(AnnotatedString(state.adbCommand))
+                                }.padding(9.dp)) { Mono("⧉ Copy Command", 11) }
                             }
                         }
                     }
                 }
             }
-
-            // Runtime Permissions Section Header
-            item {
-                Text(
-                    text = "Runtime Permissions",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Runtime Permissions List
-            items(uiState.permissions.filter { !it.isPrivileged }) { permission ->
-                PermissionCardItem(
-                    permission = permission,
-                    onRequestPermission = {
-                        permissionLauncher.launch(permission.id)
-                    },
-                    onOpenSettings = {
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", uiState.packageName, null)
-                        }
-                        context.startActivity(intent)
-                    }
-                )
-            }
-
-            // Privileged Permissions Section Header
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Privileged System Permissions (ADB)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Privileged Permissions Card (ADB Secure Settings)
-            items(uiState.permissions.filter { it.isPrivileged }) { permission ->
-                PrivilegedPermissionCard(
-                    permission = permission,
-                    adbCommand = uiState.adbCommand,
-                    clipboardManager = clipboardManager,
-                    onCopied = { copiedMessageVisible = true }
-                )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(32.dp))
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.fillMaxWidth().height(48.dp).panel(8, if (advanced) navy else cyan, if (advanced) borderBlue else cyan)
+                .clickable { if (!advanced) advanced = true else if (direct) onClose() else confirm = true },
+                contentAlignment = Alignment.Center) {
+                Mono(if (!advanced) "Continue to Step 2 →" else if (direct) "Open Console →" else "Skip & Open Console →", 15, if (advanced) cyan else Color.Black)
             }
         }
+    }
+    if (confirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirm = false }, containerColor = card,
+        title = { Mono("Skip Direct Mode?", 18) },
+        text = { Mono("DevKit will run in shortcut mode. Toggles open system settings until Direct Mode is granted via ADB.", 12, muted, false, lines = 8) },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { Mono("Go Back", 12, muted) } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Mono("Proceed", 12, cyan) } }
+    )
+}
+
+@Composable
+private fun HorizontalRule() = Box(Modifier.fillMaxWidth().height(1.dp).background(navy))
+
+@Composable
+private fun Step(number: Int, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(22.dp).panel(11, navy), contentAlignment = Alignment.Center) { Mono(number.toString(), 11, cyan) }
+        Mono(text, 12, Color.White, false, .45f, 6)
     }
 }
 
 @Composable
-fun PermissionsOverviewCard(grantedCount: Int, totalCount: Int) {
-    val progress = if (totalCount > 0) grantedCount.toFloat() / totalCount.toFloat() else 0f
-    val allGranted = grantedCount == totalCount
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (allGranted) Icons.Rounded.Verified else Icons.Rounded.Security,
-                        contentDescription = null,
-                        tint = if (allGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        text = if (allGranted) "All Permissions Granted" else "Permissions Audit Action Required",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Text(
-                    text = "$grantedCount / $totalCount",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+private fun AccessCard(title: String, description: String, footer: String, icon: ImageVector, granted: Boolean, allow: () -> Unit) {
+    Column(Modifier.fillMaxWidth().panel(12).padding(17.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).panel(8, Color(0xff11203c)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(20.dp), cyan)
             }
-
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-
-            Text(
-                text = if (allGranted) {
-                    "Your device has granted all required and privileged permissions for Devkit."
-                } else {
-                    "Some runtime or privileged permissions are not granted. Review below and grant them for full functionality."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun PermissionCardItem(
-    permission: PermissionItem,
-    onRequestPermission: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            color = if (permission.isGranted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                            shape = RoundedCornerShape(8.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (permission.isGranted) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
-                        contentDescription = null,
-                        tint = if (permission.isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = permission.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = permission.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            if (permission.isGranted) {
-                FilledTonalButton(
-                    onClick = onOpenSettings,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    )
-                ) {
-                    Text(text = "Granted", style = MaterialTheme.typography.labelMedium)
-                }
-            } else {
-                Button(
-                    onClick = onRequestPermission,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Text(text = "Grant", style = MaterialTheme.typography.labelMedium)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Mono(title, 14, spacing = .3f, lines = 2)
+                Mono(description, 11, muted, false, .55f, 6)
             }
         }
-    }
-}
-
-@Composable
-fun PrivilegedPermissionCard(
-    permission: PermissionItem,
-    adbCommand: String,
-    clipboardManager: ClipboardManager,
-    onCopied: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (permission.isGranted) Icons.Rounded.Verified else Icons.Rounded.Terminal,
-                        contentDescription = null,
-                        tint = if (permission.isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                    Column {
-                        Text(
-                            text = permission.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (permission.isGranted) "Status: Granted via ADB" else "Status: Requires ADB Grant",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (permission.isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = permission.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            Text(
-                text = "ADB Step-by-Step Instructions:",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Text(
-                text = "1. Enable Developer Options & USB Debugging on your device.\n" +
-                        "2. Connect device to your computer via USB (or wireless ADB).\n" +
-                        "3. Run the following command in your terminal/command prompt:",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Command Box with Copy Button
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = adbCommand,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            clipboardManager.setText(AnnotatedString(adbCommand))
-                            onCopied()
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy",
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "Copy", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
+        HorizontalRule()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Mono(footer, 11, muted, false, lines = 2) }
+            Box(Modifier.height(40.dp).panel(6, cyan, cyan).clickable(enabled = !granted, onClick = allow).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center) { Mono(if (granted) "Granted" else "Allow", 12, ink) }
         }
-    }
-}
-
-@Preview(name = "Permissions Screen Preview", showBackground = true)
-@Composable
-fun PermissionsScreenPreview() {
-    DevkitTheme {
-        PermissionsScreen()
     }
 }
