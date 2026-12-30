@@ -31,7 +31,7 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
 
       - name: Analyze, test and assemble
-        run: ./gradlew --no-daemon --continue :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew --no-daemon --continue :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 
       - name: Upload lint and test reports
         if: always()
