@@ -3,7 +3,7 @@ package com.andikatp.devkit.core.navigation
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.andikatp.devkit.features.dashboard.ConsoleBar
+import com.andikatp.devkit.core.components.ConsoleBar
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*

@@ -38,58 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.andikatp.devkit.core.navigation.*
 
-private val cyan = Color(0xff00e5ff)
-private val amber = Color(0xfffbbf24)
-private val muted = Color(0xff94a3b8)
-private val borderBlue = Color(0xff003b8f)
-private val card = Color(0xff0e1935)
-private val ink = Color(0xff050a1a)
-private val navy = Color(0xff080f24)
-
-@Composable
-private fun Mono(
-    text: String, size: Int, color: Color = Color.White, bold: Boolean = true,
-    spacing: Float = 0f, lines: Int = 1, glow: Boolean = false
-) {
-    Text(text, maxLines = lines, overflow = TextOverflow.Ellipsis, style = TextStyle(
-        fontFamily = FontFamily.Monospace, fontSize = (if (size == 12) 11.9f else size.toFloat()).sp, color = color,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        letterSpacing = spacing.sp, lineHeight = (size * 1.35f).sp,
-        shadow = if (glow) Shadow(color, blurRadius = 10f) else null
-    ))
-}
-
-@Composable
-internal fun ConsoleBar(selected: Any, navigate: (DevkitDestination) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(59.dp).background(navy).drawBehind {
-        drawLine(borderBlue, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
-    }, horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-        listOf(
-            Triple(DashboardDestination, Icons.Default.GridView, "HOME"),
-            Triple(LogcatDestination, Icons.Default.Terminal, "LOGCAT"),
-            Triple(ToolsDestination, Icons.Default.Construction, "TOOLS")
-        ).forEach { (destination, icon, title) ->
-            val active = selected == destination
-            val tint = if (active) cyan else muted
-            Column(Modifier.semantics { this.selected = active }.clickable(role = Role.Tab) { navigate(destination) }.padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Icon(icon, null, Modifier.offset(y = (-1.5).dp).size(22.dp), tint)
-                Mono(title, 10, tint, spacing = .5f)
-                Box(Modifier.size(16.dp, 2.dp).background(if (active) cyan else Color.Transparent))
-            }
-        }
-    }
-}
-
-private fun Modifier.panel(radius: Int, tint: Color = card, edge: Color = borderBlue) =
-    clip(RoundedCornerShape(radius.dp)).background(tint).border(1.dp, edge, RoundedCornerShape(radius.dp))
-
-private fun Modifier.halo(radius: Int, tint: Color) = drawBehind {
-    for (i in 1..16) {
-        drawRoundRect(tint.copy(alpha = .063f * (17 - i) / 16), cornerRadius = CornerRadius(radius.dp.toPx()),
-            style = Stroke((i * (if (radius == 12) 1.8f else 1.35f)).dp.toPx()))
-    }
-}
+import com.andikatp.devkit.core.components.*
 
 @Composable
 private fun Section(number: String, title: String, tag: String?, warning: Boolean = false,
@@ -102,14 +51,6 @@ private fun Section(number: String, title: String, tag: String?, warning: Boolea
             if (tag != null) Badge(tag, warning)
         }
         content()
-    }
-}
-
-@Composable
-private fun Badge(text: String, warning: Boolean) {
-    Box(Modifier.panel(4, if (warning) amber.copy(.15f) else Color(0xff111e42),
-        if (warning) amber.copy(.4f) else borderBlue).padding(horizontal = 9.dp, vertical = 3.dp)) {
-        Mono(text, 10, if (warning) amber else cyan, spacing = .5f)
     }
 }
 
@@ -203,42 +144,12 @@ fun DashboardScreen(
             }
         )
     }
-    Box(Modifier.fillMaxSize().background(ink).drawBehind {
-        val step = 16.dp.toPx()
-        val grid = cyan.copy(alpha = .02f)
-        var x = size.width / 2 % step
-        while (x < size.width) {
-            for (width in listOf(1.5f, 2.5f)) {
-                drawLine(grid, Offset(x, 0f), Offset(x, size.height), width.dp.toPx())
-            }
-            x += step
-        }
-        var y = 3.dp.toPx()
-        while (y < size.height) {
-            for (width in listOf(1.5f, 2.5f)) {
-                drawLine(grid, Offset(0f, y), Offset(size.width, y), width.dp.toPx())
-            }
-            y += step
-        }
-    }) {
+    ConsoleGrid {
         Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(28.5.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Mono("DEV", 28, spacing = -1f)
-                    Mono("KIT", 28, cyan, glow = true)
-                    Spacer(Modifier.weight(1f))
-                    Icon(Icons.Default.Star, "Rate DevKit", Modifier.size(32.dp).clickable {
-                        launch(Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")))
-                    }.padding(4.dp), amber)
-                    Spacer(Modifier.width(12.dp))
-                    Box(Modifier.halo(4, amber).clickable(onClick = onPermissions)) { Badge("⚠   SETUP REQUIRED", true) }
-                }
-                Row(Modifier.offset(y = (-1.5).dp).clickable(onClickLabel = "Device diagnostics") { viewModel.refreshDeviceInfo(); details = true }) {
-                    Mono("${Build.BRAND.uppercase()} • ${Build.MODEL.uppercase()} • SDK ${Build.VERSION.SDK_INT} • ", 11, Color.LightGray, false, .62f)
-                    Mono(network.ipAddress, 11, cyan, false, .62f)
-                }
+            ConsoleHeader(network.ipAddress, onPermissions) {
+                viewModel.refreshDeviceInfo()
+                details = true
             }
             Section("01", "QUICK ACTIONS", "SHORTCUTS") {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
