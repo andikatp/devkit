@@ -7,14 +7,12 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 enum class SettingType {
@@ -97,7 +95,7 @@ class SystemSettingsRepository(private val context: Context) {
             ),
             SettingItem(
                 key = KEY_POINTER_LOCATION,
-                type = SettingType.GLOBAL,
+                type = SettingType.SYSTEM,
                 valueType = SettingValueType.INT,
                 displayName = "Pointer Location",
                 description = "Show current touch coordinates on screen and track pointer trail.",
@@ -293,7 +291,7 @@ class SystemSettingsRepository(private val context: Context) {
             }
         }
 
-        val job = launch(Dispatchers.IO) {
+        val job = launch {
             settingChangedFlow.collect { changedKey ->
                 if (changedKey == key) {
                     trySend(getString(type, key, ""))
@@ -311,7 +309,7 @@ class SystemSettingsRepository(private val context: Context) {
                 }
             }
         }
-    }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    }.distinctUntilChanged()
 
     fun observeInt(type: SettingType, key: String, defaultValue: Int = 0): Flow<Int> = callbackFlow {
         val uri: Uri? = try {
@@ -341,7 +339,7 @@ class SystemSettingsRepository(private val context: Context) {
             }
         }
 
-        val job = launch(Dispatchers.IO) {
+        val job = launch {
             settingChangedFlow.collect { changedKey ->
                 if (changedKey == key) {
                     trySend(getInt(type, key, defaultValue))
@@ -359,7 +357,7 @@ class SystemSettingsRepository(private val context: Context) {
                 }
             }
         }
-    }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    }.distinctUntilChanged()
 
     fun observeFloat(type: SettingType, key: String, defaultValue: Float = 1.0f): Flow<Float> = callbackFlow {
         val uri: Uri? = try {
@@ -389,7 +387,7 @@ class SystemSettingsRepository(private val context: Context) {
             }
         }
 
-        val job = launch(Dispatchers.IO) {
+        val job = launch {
             settingChangedFlow.collect { changedKey ->
                 if (changedKey == key) {
                     trySend(getFloat(type, key, defaultValue))
@@ -407,14 +405,14 @@ class SystemSettingsRepository(private val context: Context) {
                 }
             }
         }
-    }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    }.distinctUntilChanged()
 
     fun clearCache() {
         memoryCache.clear()
         setFloat(SettingType.GLOBAL, KEY_WINDOW_ANIMATION_SCALE, 1.0f)
         setFloat(SettingType.GLOBAL, KEY_TRANSITION_ANIMATION_SCALE, 1.0f)
         setFloat(SettingType.GLOBAL, KEY_ANIMATOR_DURATION_SCALE, 1.0f)
-        setInt(SettingType.SECURE, KEY_POINTER_LOCATION, 0)
+        setInt(SettingType.SYSTEM, KEY_POINTER_LOCATION, 0)
         setInt(SettingType.GLOBAL, KEY_STAY_ON_WHILE_PLUGGED_IN, 0)
         setString(SettingType.GLOBAL, KEY_SHOW_LAYOUT_BOUNDS, "false")
         setString(SettingType.GLOBAL, KEY_SHOW_GPU_OVERDRAW, "false")
