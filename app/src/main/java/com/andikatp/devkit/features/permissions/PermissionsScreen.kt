@@ -87,19 +87,19 @@ fun PermissionsScreen(onClose: () -> Unit, model: PermissionsViewModel = viewMod
                         val modern = Build.VERSION.SDK_INT >= 33
                         val nearby = if (modern) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
                         val granted = remember(revision) { context.checkSelfPermission(nearby) == 0 }
-                        AccessCard("Nearby Wi-Fi & Devices", "Allows discovering dynamic wireless ADB ports on your local Wi-Fi automatically.", "Required for pairing", Icons.Default.WifiTethering, granted) {
+                        AccessCard("Nearby Wi-Fi & Devices", "Allows discovering dynamic wireless ADB ports on your local Wi-Fi automatically.", "Required for pairing", Icons.Default.WifiTethering, 178, granted) {
                             request.launch(if (modern) arrayOf(nearby) else arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, nearby))
                         }
                         Spacer(Modifier.height(20.dp))
                         AccessCard("Notifications", "Shows the app status in your notification bar for quick toggles and updates.", "Status bar telemetry",
-                            Icons.Default.NotificationsNone, !modern || state.permissions.any { it.id == Manifest.permission.POST_NOTIFICATIONS && it.isGranted }) {
+                            Icons.Default.NotificationsNone, 162, !modern || state.permissions.any { it.id == Manifest.permission.POST_NOTIFICATIONS && it.isGranted }) {
                             if (modern) request.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
                         }
                         Spacer(Modifier.height(20.dp))
                         Column(Modifier.fillMaxWidth().panel(8, navy).clickable { expanded = !expanded }.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Icon(Icons.Default.Info, null, Modifier.size(16.dp), muted)
-                                Box(Modifier.weight(1f)) { Mono("Location permission on Android 10–12", 12, spacing = .55f, lines = 2) }
+                                Box(Modifier.weight(1f)) { Mono("Location permission on Android 10-12", 12, spacing = .85f, lines = 2) }
                                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(18.dp), muted)
                             }
                             if (expanded) Mono("Android 10–12 requires location permission to discover nearby Wi-Fi devices.", 11, muted, false, lines = 5)
@@ -159,15 +159,15 @@ private fun Step(number: Int, text: String) {
 }
 
 @Composable
-private fun AccessCard(title: String, description: String, footer: String, icon: ImageVector, granted: Boolean, allow: () -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(12).heightIn(min = if (icon == Icons.Default.WifiTethering) 178.dp else 162.dp).padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+private fun AccessCard(title: String, description: String, footer: String, icon: ImageVector, minimumHeight: Int, granted: Boolean, allow: () -> Unit) {
+    Column(Modifier.fillMaxWidth().panel(12).heightIn(min = minimumHeight.dp).padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(44.dp).panel(8, Color(0xff11203c)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, Modifier.size(20.dp), cyan)
             }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.heightIn(min = (minimumHeight - 99).dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Mono(title, 14, spacing = .3f, lines = 2)
-                Mono(description, 11, muted, false, .64f, 6)
+                Mono(description, 11, muted, false, .5f, 6)
             }
         }
         HorizontalRule()
