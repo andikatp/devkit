@@ -71,9 +71,16 @@ fun DevkitAppShell(modifier: Modifier = Modifier) {
     val topLevelBackStack = remember { TopLevelBackStack<Any>(DashboardDestination) }
 
     var setup by remember { mutableStateOf(false) }
+    var awake by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val view = LocalView.current
+    val window = androidx.activity.compose.LocalActivity.current?.window
+    DisposableEffect(window, awake) {
+        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (awake) window?.addFlags(flag) else window?.clearFlags(flag)
+        onDispose { if (awake) window?.clearFlags(flag) }
+    }
     SideEffect {
-        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        if (window == null) return@SideEffect
         val bars = WindowCompat.getInsetsController(window, view)
         bars.isAppearanceLightStatusBars = false
         bars.isAppearanceLightNavigationBars = false
@@ -104,7 +111,7 @@ fun DevkitAppShell(modifier: Modifier = Modifier) {
                         LogcatScreen(Modifier.padding(innerPadding), onPermissions = { setup = true })
                     }
                     is ToolsDestination -> NavEntry(key) {
-                        ToolsScreen(Modifier.padding(innerPadding), onPermissions = { setup = true })
+                        ToolsScreen(Modifier.padding(innerPadding), { setup = true }, awake) { awake = it }
                     }
                     else -> error("Unknown destination: $key")
                 }
