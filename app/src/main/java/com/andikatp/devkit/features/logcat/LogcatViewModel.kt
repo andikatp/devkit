@@ -60,7 +60,7 @@ class LogcatViewModel(application: Application) : AndroidViewModel(application) 
         _selectedLevel
     ) { logsList, query, levelFilter ->
         logsList.filter { item ->
-            val matchesLevel = levelFilter == null || item.level == levelFilter
+            val matchesLevel = levelFilter == null || item.level.ordinal >= levelFilter.ordinal
             val matchesQuery = query.isBlank() ||
                 item.tag.contains(query, ignoreCase = true) ||
                 item.message.contains(query, ignoreCase = true) ||
