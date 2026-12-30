@@ -1,6 +1,6 @@
 # Free Android console verification
 
-The source reference was Flutter commit `8c47211`. Both debug apps ran on the same Android 17 emulator at 1080 × 2400, 420 dpi, en-US, system light mode and 1.0 font scale. No optional grants were enabled. The Flutter comparison build used a temporary application ID and the installed NDK. The Tools reference came from a temporary copy with the purchase sheet, paid banner and navigation badge removed. The original checkout was unchanged. The reference Tools title still showed a Pro label, omitted from Kotlin.
+The following scores describe the initial layout pass, before changes to wireless setup, permissions and Tools. The source reference was Flutter commit `8c47211`. Both debug apps ran on the same Android 17 emulator at 1080 × 2400, 420 dpi, en-US, system light mode and 1.0 font scale. No optional grants were enabled. The Flutter comparison build used a temporary application ID and the installed NDK. The Tools reference came from a temporary copy with the purchase sheet, paid banner and navigation badge removed. The original checkout was unchanged. The reference Tools title still showed a Pro label, omitted from Kotlin.
 
 | Screen | Before | After |
 |---|---:|---:|
@@ -31,3 +31,9 @@ The Tools tab now intentionally diverges from the earlier Flutter screenshot. It
 On the same emulator, the Deep Link Tester opened Chrome for an HTTPS link and reported a missing handler for an unregistered custom scheme. Stay Awake acquired the foreground window hold, kept it across tab switches and released it when switched off. The system timeout and plugged-in setting remained unchanged. The emulator already had a long timeout, so verification checked the window hold rather than waiting for the display to sleep.
 
 Device and network reports rendered. Manual checks included 24 dp producing 63 px at 420 dpi, formatting sample JSON, encoding Base64 and URL text, converting Unix seconds, and generating a UUID. Developer Options, Display, Text & display size and App Info opened Android settings. Settings availability can vary on other devices.
+
+## Wireless setup and release verification
+
+The wireless guide replaces the fixed-port card. On the Android 17 emulator, both launch points opened the guide. Switching between QR, terminal, Connect and Help worked. The Connect tab survived a trip to Developer Options while the entered address cleared. Port 70000 was rejected. A documentation-only IPv4 endpoint with port 38123 generated the expected command and copy feedback. No real computer pairing or network connection was attempted.
+
+The debug and unsigned release builds completed. All 19 existing unit tests passed and debug lint reported 0 errors and 49 warnings. R8 emitted mappings for the app package. A temporary release variant using a separate application ID and local debug signing launched and navigated through the console on the emulator. It was removed after verification. This check covered release configuration and functionality, not penetration testing or resistance to code recovery.
