@@ -1,0 +1,24 @@
+# Free Android console verification
+
+The source reference was Flutter commit `8c47211`. Both debug apps ran on the same Android 17 emulator at 1080 × 2400, 420 dpi, en-US, system light mode and 1.0 font scale. No optional grants were enabled. The Flutter comparison build used a temporary application ID and the installed NDK. The Tools reference came from a temporary copy with the purchase sheet, paid banner and navigation badge removed. The original checkout was unchanged. The reference Tools title still showed a Pro label, omitted from Kotlin.
+
+| Screen | Before | After |
+|---|---:|---:|
+| Dashboard | 45.62% | 98.06% |
+| Logcat | 51.15% | 94.64% |
+| Tools | 51.73% | 95.69% |
+| Permissions, basic | 53.97% | 96.87% |
+| Permissions, advanced | No previous step | 95.19% |
+
+The score is 100 × (1 − mean absolute RGB channel difference / 255) over full screenshots. The status bar, live logs and varying glow are included. Scores are not a measure of functional coverage. None reached 99%. Screenshots and log content are kept local.
+
+## Scope and remaining differences
+
+- Dashboard now uses a three-tab shell, device header, state rows and command card. The Kotlin diagnostics dialog, fixed port, static glows and single ping differ from Flutter. Automatic pairing and first-run onboarding are pending.
+- Logcat uses a live text stream, minimum severity filters, search, pause, auto-scroll, copy and clear. Log lines and wrapping vary by process. The filter matches text, including tag and PID. Regular expressions are not supported.
+- Tools opens directly without payment. The permission notice uses different guidance. Android settings shortcuts handle actions such as demo mode and dark theme. Additional scale and overlay controls remain available below the Flutter controls.
+- The permissions sheet preserves the current tab. Card text, icons, checklist and confirmation dialog differ. Direct grants, device-wide setting changes, older Android releases and alternative font sizes were not tested.
+
+The debug APK built from a clean export of the Git tree. All 19 existing unit tests passed. Manual checks covered tab navigation, opening Tools without payment, Logcat pause and severity filtering, setup step changes, skip confirmation and returning to the Dashboard.
+
+Final debug lint completed with 0 errors and 40 warnings.
