@@ -36,7 +36,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
 
     // Pointer Location overlay toggle (Secure Int: 0 or 1 -> Boolean)
     val pointerLocation: StateFlow<Boolean> = settingsRepository.observeInt(
-        SettingType.SECURE,
+        SettingType.SYSTEM,
         SystemSettingsRepository.KEY_POINTER_LOCATION,
         0
     ).map { it == 1 }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -80,7 +80,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setPointerLocation(enabled: Boolean) {
-        settingsRepository.setInt(SettingType.SECURE, SystemSettingsRepository.KEY_POINTER_LOCATION, if (enabled) 1 else 0)
+        settingsRepository.setInt(SettingType.SYSTEM, SystemSettingsRepository.KEY_POINTER_LOCATION, if (enabled) 1 else 0)
     }
 
     fun setStayAwake(enabled: Boolean) {
