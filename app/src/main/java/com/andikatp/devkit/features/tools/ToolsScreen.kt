@@ -18,12 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.*
@@ -176,14 +174,14 @@ private fun Action(label: String, click: () -> Unit) {
 
 @Composable
 private fun Output(value: String) {
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     SelectionContainer {
         Box(Modifier.fillMaxWidth().panel(6, ink).padding(10.dp)) {
             Mono(value.take(4096), 12, Color.White, false, lines = Int.MAX_VALUE)
         }
     }
     if (value.length > 4096) Mono("Preview truncated. Copy for full text.", 10, muted, lines = 2)
-    Action("COPY") { clipboard.setText(AnnotatedString(value)) }
+    Action("COPY") { context.copyPrivateText(value) }
 }
 
 @Composable

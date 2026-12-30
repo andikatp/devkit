@@ -9,8 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,7 +36,7 @@ fun LogcatScreen(modifier: Modifier, onPermissions: () -> Unit = {}, viewModel: 
     val level by viewModel.selectedLevel.collectAsStateWithLifecycle()
     val paused by viewModel.isPaused.collectAsStateWithLifecycle()
     val follow by viewModel.autoScroll.collectAsStateWithLifecycle()
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val list = rememberLazyListState()
     LaunchedEffect(logs.lastOrNull()?.id, follow) {
         if (follow && logs.isNotEmpty()) list.scrollToItem(logs.lastIndex)
@@ -59,7 +58,7 @@ fun LogcatScreen(modifier: Modifier, onPermissions: () -> Unit = {}, viewModel: 
                 Action(if (paused) Icons.Default.PlayArrow else Icons.Default.Pause, "Pause or resume", cyan, viewModel::togglePause)
                 Action(Icons.Default.ArrowDownward, "Auto-scroll", if (follow) cyan else muted) { viewModel.setAutoScroll(!follow) }
                 Action(Icons.Default.ContentCopy, "Copy logs", muted) {
-                    clipboard.setText(AnnotatedString(logs.joinToString("\n") { it.rawLine }.takeLast(100000)))
+                    context.copyPrivateText(logs.joinToString("\n") { it.rawLine }.takeLast(100000))
                 }
                 Action(Icons.Default.DeleteOutline, "Clear logs", muted, viewModel::clearLogs)
             }
