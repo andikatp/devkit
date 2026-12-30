@@ -21,13 +21,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -124,19 +121,38 @@ internal fun ConsoleGrid(content: @Composable () -> Unit) {
 }
 
 @Composable
+internal fun hasDirectAccess(): Boolean {
+    val context = LocalContext.current
+    fun granted() = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == 0
+    var direct by remember { mutableStateOf(granted()) }
+    LifecycleResumeEffect(Unit) {
+        direct = granted()
+        onPauseOrDispose {}
+    }
+    return direct
+}
+
+@Composable
 internal fun ConsoleHeader(ip: String, onPermissions: () -> Unit, onDetails: () -> Unit) {
     val context = LocalContext.current
+    val direct = hasDirectAccess()
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
             Mono("DEV", 28, spacing = -1f)
             Mono("KIT", 28, cyan, glow = true)
             Spacer(Modifier.weight(1f))
             Icon(Icons.Default.Star, "Rate DevKit", Modifier.size(32.dp).clickable {
-                context.startActivity(Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")))
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    android.widget.Toast.makeText(context, "No browser available", android.widget.Toast.LENGTH_SHORT).show()
+                }
             }.padding(4.dp), amber)
             Spacer(Modifier.width(12.dp))
-            Box(Modifier.halo(4, amber).clickable(onClick = onPermissions)) { Badge("⚠   SETUP REQUIRED", true) }
+            Box(Modifier.halo(4, if (direct) cyan else amber).clickable(onClick = onPermissions)) {
+                Badge(if (direct) "⚡ ADB GRANTED" else "⚠   SETUP REQUIRED", !direct)
+            }
         }
         Row(Modifier.offset(y = (-1.5).dp).clickable(onClickLabel = "Device diagnostics") { onDetails() }) {
             Mono("${Build.BRAND.uppercase()} • ${Build.MODEL.uppercase()} • SDK ${Build.VERSION.SDK_INT} • ", 11, Color.LightGray, false, .62f)

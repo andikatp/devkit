@@ -1,8 +1,6 @@
 package com.andikatp.devkit.features.dashboard
 
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -10,28 +8,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -115,7 +100,13 @@ fun DashboardScreen(
             android.widget.Toast.makeText(context, "No app available", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
-    val settings = { launch(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+    val direct = hasDirectAccess()
+    fun toggle(index: Int) {
+        val changed = direct && try {
+            Settings.Global.putInt(context.contentResolver, keys[index], if (states[index]) 0 else 1)
+        } catch (_: SecurityException) { false }
+        if (changed) refresh() else launch(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+    }
     var details by remember { mutableStateOf(false) }
     if (details) {
         val device by viewModel.deviceInfo.collectAsStateWithLifecycle()
@@ -162,24 +153,25 @@ fun DashboardScreen(
                             Mono(label, 10, spacing = .5f)
                         }
                     }
-                    Action("DEV MODE", Icons.Default.ToggleOn, cyan, settings)
+                    Action("DEV MODE", Icons.Default.ToggleOn, cyan) { toggle(0) }
                     Action("ADB CONNECT", Icons.Default.Terminal, cyan, copy)
                     Action("LOGCAT", Icons.Default.ListAlt, Color(0xff34d399), onLogcat)
                     Action("PING", Icons.Default.Bolt, amber) { if (!ping.isRunning) viewModel.runPing(ping.targetHost) }
                 }
                 if (ping.isRunning || ping.history.isNotEmpty()) Mono(ping.status, 12, cyan)
             }
-            Section("02", "STATE", "SHORTCUT MODE", true) {
+            Section("02", "STATE", if (direct) null else "SHORTCUT MODE", !direct) {
                 Column(Modifier.fillMaxWidth().halo(12, Color(0xff00aaff)).panel(12).padding(start = 17.dp, end = 17.dp, top = 17.dp, bottom = 20.dp)) {
                     val titles = listOf("DEVELOPER OPTIONS", "USB DEBUGGING", "WIRELESS DEBUGGING")
                     val icons = listOf(Icons.Default.Code, Icons.Default.Usb, Icons.Default.WifiTethering)
                     titles.forEachIndexed { index, title ->
-                        StateRow(title, icons[index], states[index], settings)
+                        StateRow(title, icons[index], states[index]) { toggle(index) }
+                        if (direct && index == titles.lastIndex) return@forEachIndexed
                         Box(Modifier.height(24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(borderBlue))
                         }
                     }
-                    Mono("⚡ Opens system page via INTENT SHORTCUT", 11, muted, false, .5f, lines = 2)
+                    if (!direct) Mono("⚡ Opens system page via INTENT SHORTCUT", 11, muted, false, .5f, lines = 2)
                 }
             }
             Section("03", "CONNECT", "ADB") {

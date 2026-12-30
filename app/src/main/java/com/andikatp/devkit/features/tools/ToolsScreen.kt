@@ -1,4 +1,5 @@
 package com.andikatp.devkit.features.tools
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.*
@@ -27,7 +28,7 @@ fun ToolsScreen(modifier: Modifier, onPermissions: () -> Unit = {}, viewModel: T
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val resolver = context.contentResolver
-    val direct = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == 0
+    val direct = hasDirectAccess()
     var tip by rememberSaveable { mutableStateOf(true) }
     var taps by remember { mutableStateOf(false) }
     var demo by remember { mutableStateOf(false) }
